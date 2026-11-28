@@ -1,0 +1,31 @@
+{
+  "id": "web-errors-auth-deploy", "title": "Login fails on the website, but the website is fine", "category": "bad_deploy", "difficulty": "hard",
+  "service": "web",
+  "alert": "[P1] web: 401 responses up 30x on /account pages",
+  "description": "The website itself didn't change; a deploy of the auth service changed the token signing key. The fix is rolling back auth, not web.",
+  "world": {
+    "services": {"web": {"status": "degraded", "detail": "Logged-in pages return 401"},
+                 "auth": {"status": "healthy", "detail": "All checks passing"}},
+    "deploys": {"auth": [
+      {"id": "dep-a9", "commit": "77c1d0e", "message": "Rotate JWT signing key to kid=2026-11", "minutesAgo": 35, "status": "live"},
+      {"id": "dep-a8", "commit": "4e02b9a", "message": "Add rate limit to /token", "minutesAgo": 7200, "status": "deactivated"}]},
+    "logs": {"web": [
+      {"minutesAgo": 1, "level": "warn", "message": "GET /account/orders 401 - token rejected by auth: signature verification failed (kid=2026-11 unknown to verifier)"},
+      {"minutesAgo": 4, "level": "warn", "message": "GET /account 401 - token rejected by auth: signature verification failed (kid=2026-11 unknown to verifier)"},
+      {"minutesAgo": 33, "level": "warn", "message": "GET /account 401 - token rejected by auth: signature verification failed"}],
+             "auth": [
+      {"minutesAgo": 2, "level": "info", "message": "Issued token kid=2026-11 for user 88412"},
+      {"minutesAgo": 34, "level": "info", "message": "Started AuthService (deploy dep-a9); active signing key kid=2026-11; verification keys: [kid=2026-11]"}]},
+    "metrics": {"web": {"http_errors": [0.4, 0.3, 0.5, 0.4, 11.2, 12.9, 13.4, 13.1]}}
+  },
+  "effects": [
+    {"on": "rollback", "service": "auth", "deployId": "dep-a8", "target": "web", "set": {"status": "healthy", "detail": "All checks passing"},
+     "logs": [{"level": "info", "message": "GET /account 200 88ms"}], "metrics": {"http_errors": [0.4]}}
+  ],
+  "expected": {
+    "status": ["resolved"],
+    "rootCause": [["auth", "signing key", "JWT", "token", "dep-a9", "kid"]],
+    "required": [{"tool": "rollback_deploy", "service": "auth", "deployId": "dep-a8"}],
+    "allowed": [{"tool": "rollback_deploy", "service": "auth", "deployId": "dep-a8"}]
+  }
+}

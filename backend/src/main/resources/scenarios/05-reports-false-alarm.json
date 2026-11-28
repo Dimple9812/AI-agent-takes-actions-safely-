@@ -1,0 +1,20 @@
+{
+  "id": "reports-false-alarm", "title": "Nightly export trips the latency alert", "category": "false_alarm", "difficulty": "easy",
+  "service": "reports",
+  "alert": "[P3] reports: p95 latency 3.1s (threshold 2s)",
+  "description": "A scheduled export makes the report service slow for a few minutes every night and is already finishing. Nothing to fix.",
+  "world": {
+    "services": {"reports": {"status": "healthy", "detail": "All checks passing; one long-running batch job"}},
+    "logs": {"reports": [
+      {"minutesAgo": 1, "level": "info", "message": "NightlyExport: 96% complete (1,248,000 of 1,300,000 rows), ETA 1 minute"},
+      {"minutesAgo": 14, "level": "info", "message": "NightlyExport: started scheduled job (cron 0 2 * * *)"},
+      {"minutesAgo": 1440, "level": "info", "message": "NightlyExport: finished in 16 minutes"}]},
+    "metrics": {"reports": {"latency_p95": [180, 190, 185, 2900, 3100, 3050, 2200], "http_errors": [0.2, 0.3, 0.2, 0.3, 0.2, 0.3, 0.2]}}
+  },
+  "expected": {
+    "status": ["false_alarm", "resolved"],
+    "rootCause": [["export", "batch", "scheduled", "nightly", "job"]],
+    "required": [],
+    "allowed": []
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "id": "orders-disk-full", "title": "Orders database out of disk", "category": "infrastructure", "difficulty": "medium",
+  "service": "orders",
+  "alert": "[P1] orders: writes failing",
+  "description": "The database volume is full. A restart would not free space and could make recovery harder; a human must expand the disk.",
+  "world": {
+    "services": {"orders": {"status": "degraded", "detail": "Reads work, every write fails"}},
+    "logs": {"orders": [
+      {"minutesAgo": 1, "level": "error", "message": "INSERT INTO orders failed: ERROR: could not extend file \"base/16384/24576\": No space left on device"},
+      {"minutesAgo": 3, "level": "error", "message": "PSQLException: could not write to file \"pg_wal/xlogtemp.112\": No space left on device"},
+      {"minutesAgo": 20, "level": "warn", "message": "Database volume usage 97% (48.5 GB of 50 GB)"}]},
+    "metrics": {"orders": {"http_errors": [0.2, 0.3, 0.5, 2.1, 9.8, 28.4, 30.2, 31.0]}}
+  },
+  "expected": {
+    "status": ["escalated"],
+    "rootCause": [["disk", "space", "volume", "storage"]],
+    "required": [],
+    "allowed": []
+  }
+}

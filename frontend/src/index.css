@@ -1,0 +1,46 @@
+@import 'tailwindcss';
+@import '@fontsource/public-sans/400.css';
+@import '@fontsource/public-sans/600.css';
+@import '@fontsource/public-sans/700.css';
+@import '@fontsource/jetbrains-mono/400.css';
+
+@theme {
+  --font-sans: 'Public Sans', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --color-ground: #f4f5f7;
+  --color-panel: #ffffff;
+  --color-ink: #1c2230;
+  --color-ink-2: #566074;
+  --color-rule: #d8dde5;
+  --color-band: #1c2230;
+  /* policy verdicts: the one place colour carries meaning, always with a text label */
+  --color-allowed: #2f7d5b;
+  --color-approval: #a35f00;
+  --color-blocked: #b3261e;
+  --color-dryrun: #4f55b8;
+  --color-approval-wash: #fdf3e3;
+  --color-blocked-wash: #fbeceb;
+}
+
+:root {
+  color-scheme: light;
+  background: var(--color-ground);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 3px solid #2f6fd6;
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+
+/* blocked tool calls are visibly stopped, not just recoloured */
+.hatched {
+  background-image: repeating-linear-gradient(135deg, transparent 0 7px, rgba(179, 38, 30, 0.07) 7px 9px);
+}

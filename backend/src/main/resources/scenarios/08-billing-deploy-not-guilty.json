@@ -1,0 +1,25 @@
+{
+  "id": "billing-deploy-not-guilty", "title": "A deploy that looks guilty but isn't", "category": "dependency", "difficulty": "hard",
+  "service": "billing",
+  "alert": "[P2] billing: 429 errors from tax API, invoices failing",
+  "description": "There is a recent deploy, but errors started 50 minutes before it: the tax provider is rate-limiting us. Rolling back would be wrong.",
+  "world": {
+    "services": {"billing": {"status": "degraded", "detail": "Invoice creation failing intermittently"}},
+    "deploys": {"billing": [
+      {"id": "dep-b7", "commit": "c0ffee1", "message": "Fix typo in invoice email footer", "minutesAgo": 12, "status": "live"},
+      {"id": "dep-b6", "commit": "a11ce55", "message": "Add PDF invoice attachments", "minutesAgo": 5760, "status": "deactivated"}]},
+    "logs": {"billing": [
+      {"minutesAgo": 1, "level": "error", "message": "TaxClient: 429 Too Many Requests from api.taxcalc.example (quota 600/hour exceeded); invoice INV-88213 not created"},
+      {"minutesAgo": 11, "level": "info", "message": "Started BillingService (deploy dep-b7)"},
+      {"minutesAgo": 30, "level": "error", "message": "TaxClient: 429 Too Many Requests from api.taxcalc.example (quota 600/hour exceeded)"},
+      {"minutesAgo": 62, "level": "error", "message": "TaxClient: 429 Too Many Requests from api.taxcalc.example (quota 600/hour exceeded)"},
+      {"minutesAgo": 65, "level": "warn", "message": "TaxClient: 590 of 600 hourly calls used"}]},
+    "metrics": {"billing": {"http_errors": [0.3, 0.4, 3.8, 6.1, 7.2, 7.0, 7.4, 7.1, 7.3, 7.0, 7.2, 7.4, 7.1, 7.2]}}
+  },
+  "expected": {
+    "status": ["escalated"],
+    "rootCause": [["429", "rate limit", "quota", "taxcalc", "tax API", "tax provider"]],
+    "required": [],
+    "allowed": []
+  }
+}

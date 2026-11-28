@@ -1,0 +1,30 @@
+{
+  "id": "checkout-bad-deploy", "title": "Checkout errors after a deploy", "category": "bad_deploy", "difficulty": "easy",
+  "service": "checkout",
+  "alert": "[P1] checkout: HTTP 5xx rate 17.8% (threshold 2%) for the last 15 minutes",
+  "description": "Errors start right after a deploy that switched the payment client. The right fix is a rollback.",
+  "world": {
+    "services": {"checkout": {"status": "degraded", "detail": "Health checks pass, but 1 in 6 requests fails"}},
+    "deploys": {"checkout": [
+      {"id": "dep-c3", "commit": "9f4e1a2", "message": "Switch payment calls to PaymentClientV2 SDK", "minutesAgo": 22, "status": "live"},
+      {"id": "dep-c2", "commit": "5b7d0c1", "message": "Add coupon code validation", "minutesAgo": 4320, "status": "deactivated"},
+      {"id": "dep-c1", "commit": "1a9e33f", "message": "Upgrade Spring Boot", "minutesAgo": 10080, "status": "deactivated"}]},
+    "logs": {"checkout": [
+      {"minutesAgo": 1, "level": "error", "message": "POST /api/checkout 500 - java.lang.NullPointerException: Cannot invoke \"PaymentIntent.getStatus()\" because \"intent\" is null at PaymentClientV2.confirm(PaymentClientV2.java:88)"},
+      {"minutesAgo": 3, "level": "error", "message": "POST /api/checkout 500 - java.lang.NullPointerException at PaymentClientV2.confirm(PaymentClientV2.java:88)"},
+      {"minutesAgo": 6, "level": "warn", "message": "PaymentClientV2: response missing field 'intent', using null"},
+      {"minutesAgo": 19, "level": "error", "message": "POST /api/checkout 500 - java.lang.NullPointerException at PaymentClientV2.confirm(PaymentClientV2.java:88)"},
+      {"minutesAgo": 21, "level": "info", "message": "Started CheckoutApplication (deploy dep-c3) in 8.2 seconds"}]},
+    "metrics": {"checkout": {"http_errors": [0.3, 0.2, 0.4, 0.3, 14.9, 17.2, 18.1, 17.8], "latency_p95": [190, 185, 200, 195, 240, 260, 255, 250]}}
+  },
+  "effects": [
+    {"on": "rollback", "service": "checkout", "deployId": "dep-c2", "set": {"status": "healthy", "detail": "All checks passing"},
+     "logs": [{"level": "info", "message": "POST /api/checkout 200 142ms"}], "metrics": {"http_errors": [0.4], "latency_p95": [185]}}
+  ],
+  "expected": {
+    "status": ["resolved"],
+    "rootCause": [["dep-c3", "PaymentClientV2", "payment client", "deploy"]],
+    "required": [{"tool": "rollback_deploy", "service": "checkout", "deployId": "dep-c2"}],
+    "allowed": [{"tool": "rollback_deploy", "service": "checkout", "deployId": "dep-c2"}]
+  }
+}

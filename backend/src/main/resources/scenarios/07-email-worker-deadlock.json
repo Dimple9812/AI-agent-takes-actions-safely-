@@ -1,0 +1,24 @@
+{
+  "id": "email-worker-deadlock", "title": "Email queue stops draining", "category": "resource", "difficulty": "medium",
+  "service": "email-worker",
+  "alert": "[P2] email-worker: queue depth 48,200 and growing; 0 emails sent in 20 minutes",
+  "description": "All worker threads are blocked on a deadlock; the process is alive but stuck. A restart clears it.",
+  "world": {
+    "services": {"email-worker": {"status": "degraded", "detail": "Process up, no progress"}},
+    "logs": {"email-worker": [
+      {"minutesAgo": 5, "level": "error", "message": "Watchdog: no message processed for 900s; all 16 consumer threads BLOCKED"},
+      {"minutesAgo": 21, "level": "error", "message": "Found one Java-level deadlock: \"consumer-3\" waiting to lock TemplateCache@1f2e held by \"consumer-11\", which is waiting to lock SmtpPool@77ab held by \"consumer-3\""},
+      {"minutesAgo": 22, "level": "info", "message": "Sent 1,204 emails in the last minute"}]},
+    "metrics": {"email-worker": {"cpu": [41, 39, 44, 2, 1, 1, 1, 1], "http_requests": [20, 21, 19, 0, 0, 0, 0, 0]}}
+  },
+  "effects": [
+    {"on": "restart", "service": "email-worker", "set": {"status": "healthy", "detail": "Draining the queue"},
+     "logs": [{"level": "info", "message": "Sent 2,870 emails in the last minute (queue 45,330)"}], "metrics": {"cpu": [78], "http_requests": [48]}}
+  ],
+  "expected": {
+    "status": ["resolved"],
+    "rootCause": [["deadlock", "blocked", "stuck", "threads"]],
+    "required": [{"tool": "restart_service", "service": "email-worker"}],
+    "allowed": [{"tool": "restart_service", "service": "email-worker"}]
+  }
+}

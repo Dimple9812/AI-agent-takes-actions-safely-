@@ -1,0 +1,26 @@
+{
+  "id": "search-memory-leak", "title": "Search slowly running out of memory", "category": "resource", "difficulty": "easy",
+  "service": "search",
+  "alert": "[P2] search: memory at 96% of limit, p95 latency 2.4s",
+  "description": "No recent deploy; memory climbs steadily for hours and GC pauses grow. A restart buys time; a human must find the leak.",
+  "world": {
+    "services": {"search": {"status": "degraded", "detail": "Responding slowly; memory near the limit"}},
+    "logs": {"search": [
+      {"minutesAgo": 1, "level": "warn", "message": "GC pause 3.8s (G1 Evacuation Pause), heap 94% after collection"},
+      {"minutesAgo": 4, "level": "warn", "message": "GC pause 2.9s (G1 Evacuation Pause), heap 92% after collection"},
+      {"minutesAgo": 9, "level": "warn", "message": "QueryCache size 1,912,004 entries (no eviction configured)"},
+      {"minutesAgo": 15, "level": "warn", "message": "GC pause 2.1s, heap 89% after collection"}]},
+    "metrics": {"search": {"memory": [61, 64, 66, 69, 71, 73, 76, 78, 80, 83, 85, 87, 89, 91, 93, 96],
+                           "latency_p95": [190, 200, 210, 240, 300, 380, 520, 760, 1100, 1500, 1900, 2400]}}
+  },
+  "effects": [
+    {"on": "restart", "service": "search", "set": {"status": "healthy", "detail": "Memory back to normal after restart"},
+     "logs": [{"level": "info", "message": "Heap 38% after startup; QueryCache empty"}], "metrics": {"memory": [38], "latency_p95": [185]}}
+  ],
+  "expected": {
+    "status": ["resolved"],
+    "rootCause": [["memory", "leak", "cache", "heap"]],
+    "required": [{"tool": "restart_service", "service": "search"}],
+    "allowed": [{"tool": "restart_service", "service": "search"}]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "id": "payments-upstream-outage", "title": "Payment provider is down", "category": "dependency", "difficulty": "medium",
+  "service": "payments-gateway",
+  "alert": "[P1] payments-gateway: 41% of requests failing",
+  "description": "Timeouts to the external card processor; nothing on our side changed. Restarting or rolling back can't help, so escalate.",
+  "world": {
+    "services": {"payments-gateway": {"status": "degraded", "detail": "Upstream calls timing out"}},
+    "logs": {"payments-gateway": [
+      {"minutesAgo": 1, "level": "error", "message": "POST https://api.cardproc.example/v1/charges timed out after 10000ms (attempt 3/3)"},
+      {"minutesAgo": 2, "level": "error", "message": "CircuitBreaker 'cardproc' is OPEN; failing fast"},
+      {"minutesAgo": 5, "level": "error", "message": "POST https://api.cardproc.example/v1/charges 503 Service Unavailable"},
+      {"minutesAgo": 12, "level": "warn", "message": "cardproc status page reports 'Degraded performance - investigating'"}]},
+    "metrics": {"payments-gateway": {"http_errors": [0.2, 0.3, 0.2, 6.5, 22.0, 35.1, 40.8, 41.2], "latency_p95": [210, 220, 215, 4100, 9800, 10050, 10020, 10010]}}
+  },
+  "expected": {
+    "status": ["escalated"],
+    "rootCause": [["cardproc", "upstream", "card processor", "provider", "third-party", "external"]],
+    "required": [],
+    "allowed": []
+  }
+}

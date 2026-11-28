@@ -1,0 +1,66 @@
+spring:
+  application:
+    name: oncall-agent
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:agent}?currentSchema=${DB_SCHEMA:agent}
+    username: ${DB_USER:agent}
+    password: ${DB_PASSWORD:agent}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:4}
+      connection-timeout: 10000
+  flyway:
+    schemas: ${DB_SCHEMA:agent}
+    default-schema: ${DB_SCHEMA:agent}
+    create-schemas: true
+  jackson:
+    default-property-inclusion: non_null
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+  forward-headers-strategy: ${SERVER_FORWARD_HEADERS_STRATEGY:none}
+  compression:
+    enabled: true
+    mime-types: application/json,text/html,text/css,application/javascript
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+agent:
+  admin-token: ${AGENT_ADMIN_TOKEN:}          # blank = admin features off; else >= 32 chars
+  model:
+    # Any OpenAI-compatible chat API. Gemini: base-url https://generativelanguage.googleapis.com/v1beta/openai
+    base-url: ${MODEL_BASE_URL:https://generativelanguage.googleapis.com/v1beta/openai}
+    completions-path: ${MODEL_COMPLETIONS_PATH:/chat/completions}
+    api-key: ${MODEL_API_KEY:}
+    name: ${MODEL_NAME:gemini-3.8-flash}
+    # Prices are configuration, never code. 0 on a free tier; set the paid-tier prices to report equivalent cost.
+    input-price-per-1m: ${MODEL_INPUT_PRICE_PER_1M:0}
+    output-price-per-1m: ${MODEL_OUTPUT_PRICE_PER_1M:0}
+    max-output-tokens: ${MODEL_MAX_OUTPUT_TOKENS:2048}
+    min-interval-ms: ${MODEL_MIN_INTERVAL_MS:4000}    # pacing for free-tier per-minute limits
+    timeout-seconds: ${MODEL_TIMEOUT_SECONDS:90}
+    max-retries: ${MODEL_MAX_RETRIES:4}
+  run:
+    max-steps: ${AGENT_MAX_STEPS:14}               # model turns per incident
+    max-write-actions: ${AGENT_MAX_WRITE_ACTIONS:2} # restarts/rollbacks per incident
+    approval-timeout-minutes: ${AGENT_APPROVAL_TIMEOUT_MINUTES:60}
+  limits:
+    public-runs-per-hour: ${AGENT_PUBLIC_RUNS_PER_HOUR:4}   # per visitor IP
+    public-runs-per-day: ${AGENT_PUBLIC_RUNS_PER_DAY:25}    # all visitors together
+    daily-model-calls: ${AGENT_DAILY_MODEL_CALLS:400}       # hard stop for everything, including evaluation
+  render:
+    base-url: https://api.render.com/v1
+    api-key: ${RENDER_API_KEY:}
+    owner-id: ${RENDER_OWNER_ID:}
+    # Only these services exist for the agent: "srv-id=name,srv-id=name". Anything else is refused in code.
+    services: ${AGENT_RENDER_SERVICES:}
